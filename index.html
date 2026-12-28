@@ -202,15 +202,13 @@ const page=v=>{const K=4,c=document.createElement('canvas');c.width=595*K;c.heig
   // Every day of the month, so that the days off show too
   const C=[[R-10,'right','תאריך'],[448,'right','יום'],[352,'center','כניסה'],[270,'center','יציאה'],[182,'center','הפסקה'],[L+10,'left','סה״כ שעות']];
   let y=170;rect(L,y,R-L,22,'#0b2347');C.forEach(([x,a,n])=>t(n,x,y+11.5,10.5,'#fff',600,a));y+=22;
-  const count=new Date(M.getFullYear(),M.getMonth()+1,0).getDate(),H=16.6;
+  const count=new Date(M.getFullYear(),M.getMonth()+1,0).getDate(),H=18.4;
   for(let n=1;n<=count;n++,y+=H){const day=new Date(M.getFullYear(),M.getMonth(),n),x=D.get(iso(day)),rest=day.getDay()>4,m=y+H/2+.5,ink=x?'#0b2347':'#8a99b2';
     if(rest)rect(L,y,R-L,H,'#eef4fd');rect(L,y+H-.5,R-L,.5,'#d3deee');
     const cell=(i,s,w=400)=>t(s,C[i][0],m,10.5,ink,w,C[i][1]);
     cell(0,two(n)+'.'+two(M.getMonth()+1)+'.'+M.getFullYear());cell(1,FULLDAY[day.getDay()]);
     if(x){const b=x.last===null?0:Math.floor(x.last/MIN)-Math.floor(x.first/MIN)-x.total;cell(2,clock(x.first));cell(3,x.last===null?'בעבודה':clock(x.last));if(b>0)cell(4,hm(b));cell(5,hm(x.total),700)}}
   rect(L,y,R-L,25,'#d3e4fb');t('סה״כ לחודש',R-10,y+13,12,'#0b2347',700);t(hm(sum),L+10,y+13,14,'#143f8a',700,'left');
-  // Signatures
-  [['חתימת העובד',R],['אישור מנהל',R-270]].forEach(([n,x])=>{rect(x-205,792,205,.7,'#0b2347');t(n,x,803,10,'#4a5f80')});
   const now=new Date();t('הופק בתאריך '+now.getDate()+'.'+(now.getMonth()+1)+'.'+now.getFullYear(),297.5,826,8.5,'#8a99b2',400,'center');
   return c};
 const pdf=v=>{const c=page(v),jpg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.93).split(',')[1]),x=>x.charCodeAt(0)),E=new TextEncoder(),parts=[],at=[];let pos=0;

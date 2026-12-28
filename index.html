@@ -198,7 +198,7 @@ const page=v=>{const K=4,c=document.createElement('canvas');c.width=595*K;c.heig
   t('דוח נוכחות',R,32,13,'#c9dcff',500);t(S.name,R,63,27,'#fff',700,'right',330);
   t(MONTHS[M.getMonth()]+' '+M.getFullYear(),L,63,19,'#fff',600,'left');
   // Key figures
-  [['סה״כ שעות',hm(sum)],['ימי עבודה',String(D.size)],['ממוצע ליום',hm(Math.round(sum/(D.size||1)))]].forEach(([n,x],i)=>{const X=R-i*172;t(n,X,125,10.5,'#4a5f80');t(x,X,145,21,'#143f8a',700)});
+  [['סה״כ שעות',hm(sum),R,'right'],['ימי עבודה',String(D.size),L,'left']].forEach(([n,x,X,a])=>{t(n,X,125,10.5,'#4a5f80',400,a);t(x,X,145,21,'#143f8a',700,a)});
   // Every day of the month, so that the days off show too
   const C=[[R-10,'right','תאריך'],[448,'right','יום'],[352,'center','כניסה'],[270,'center','יציאה'],[182,'center','הפסקה'],[L+10,'left','סה״כ שעות']];
   let y=170;rect(L,y,R-L,22,'#0b2347');C.forEach(([x,a,n])=>t(n,x,y+11.5,10.5,'#fff',600,a));y+=22;

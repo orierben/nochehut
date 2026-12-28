@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>שעון נוכחות</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="נוכחות">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#143f8a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--top:#143f8a;--topink:#fff;--topsoft:#c9dcff;--bar:#a9d0ff;--bg:light-dark(#fff,#0c1526);--ink:light-dark(#0b2347,#eaf2ff);--soft:light-dark(#4a5f80,#a9bad6);--line:light-dark(#d9e3f2,#22304a);--field:light-dark(#eef4fd,#17233a);--act:light-dark(#1b55b8,#8fbcff);--actink:light-dark(#fff,#0c1526);--bad:light-dark(#b3261e,#ff9a92)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+.pad{padding-inline:max(20px,env(safe-area-inset-left,0px));max-width:640px;margin:auto}
+header{background:var(--top);color:var(--topink);padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:28px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:17px;font-weight:600;margin:0}
+header .ghost{color:var(--topsoft);padding:0 4px}
+#state{margin:22px 0 0;color:var(--topsoft)}
+#time{font-size:clamp(60px,20vw,92px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em;direction:ltr;text-align:right}
+#go{width:100%;height:76px;border-radius:38px;margin-top:22px;font-size:24px;font-weight:700;background:#fff;color:var(--top)}
+#go.on{background:var(--bar);color:#0b2347}
+#go:active{transform:scale(.98)}
+main{padding-block:22px calc(env(safe-area-inset-bottom,0px) + 32px)}
+h2{font-size:22px;margin:0}
+.nav button{width:44px;font-size:24px;color:var(--act);border-radius:22px}
+.nav button:disabled{opacity:.25}
+#sum{color:var(--soft);margin:2px 0 14px}
+#sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:14px;font-weight:500;color:var(--soft);text-align:start;padding:6px 0}
+td{border-top:1px solid var(--line);padding:0;height:50px}
+th:last-child,td:last-child{text-align:end}
+td:last-child{font-weight:600}
+td button{padding:0;width:100%;height:50px;text-align:start;color:var(--act)}
+tr.now td{background:var(--field)}
+.empty{color:var(--soft);padding:26px 0;border-top:1px solid var(--line);margin:0}
+.acts{display:grid;gap:10px;margin-top:20px}
+.main{background:var(--act);color:var(--actink);border-radius:16px;height:54px;font-weight:600;width:100%}
+.sec{background:var(--field);border-radius:16px;height:54px;width:100%;color:var(--act);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+#hint{background:var(--field);border-radius:16px;padding:14px 16px;margin-bottom:22px}
+#hint b{display:block}
+dialog{border:0;padding:0;width:100%;max-width:640px;margin:auto auto 0;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;max-height:88dvh;overflow:auto}
+dialog::backdrop{background:#0b1a33a6}
+.in{padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 20px)}
+label{display:block;font-size:14px;color:var(--soft)}
+input{display:block;width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--field);padding:0 12px;font-size:17px;margin-top:4px;-webkit-appearance:none;text-align:start}
+.shift{display:grid;grid-template-columns:1fr 1fr 44px;gap:10px;align-items:end;margin-top:14px}
+.shift button{color:var(--bad);height:50px;font-size:22px}
+.err{color:var(--bad);min-height:1.45em;margin:10px 0}
+.note{color:var(--soft);font-size:15px}
+#toast{position:fixed;inset-inline:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);max-width:600px;margin:auto;background:#0b2347;color:#fff;border:1px solid #3a5a8f;border-radius:16px;padding:4px 18px;display:flex;align-items:center;justify-content:space-between;min-height:54px}
+#toast button{color:var(--bar);font-weight:700;padding:0 6px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#go:active{transform:none}}
+</style>
+</head>
+<body>
+<header><div class="pad">
+  <div class="row"><h1 id="who">שעון נוכחות</h1><button class="ghost" id="set">הגדרות</button></div>
+  <p id="state"></p>
+  <div id="time" role="timer"></div>
+  <button id="go"></button>
+</div></header>
+<main class="pad">
+  <div id="hint" hidden><b>קודם מוסיפים למסך הבית</b>בספארי, הקש על כפתור השיתוף ובחר "הוספה למסך הבית". אחר כך עבוד רק מהאייקון, כי השעות נשמרות בו בנפרד מהדפדפן.</div>
+  <div class="row nav"><button id="older" aria-label="החודש הקודם">›</button><h2 id="month"></h2><button id="newer" aria-label="החודש הבא">‹</button></div>
+  <p id="sum" style="text-align:center"></p>
+  <div id="list"></div>
+  <div class="acts"><button class="main" id="file">שתף קובץ אקסל</button><button class="sec" id="add">הוסף יום ידנית</button></div>
+</main>
+<dialog id="day" aria-labelledby="dayT"><form class="in" id="dayF">
+  <div class="row"><h2 id="dayT"></h2><button type="button" data-close>ביטול</button></div>
+  <label id="dateL" for="date" style="margin-top:14px">תאריך<input type="date" id="date"></label>
+  <div id="shifts"></div>
+  <p class="err" id="dayE" role="alert"></p>
+  <div class="acts"><button class="main">שמור</button><button type="button" class="sec" id="more">הוסף כניסה ויציאה</button></div>
+</form></dialog>
+<dialog id="opts" aria-labelledby="optsT"><form class="in" id="optsF">
+  <div class="row"><h2 id="optsT">הגדרות</h2><button type="button" data-close>סגור</button></div>
+  <label for="name" style="margin-top:14px">השם שיופיע בקובץ<input id="name" autocomplete="name"></label>
+  <div class="acts"><button class="main">שמור</button><button type="button" class="sec" id="save">שמור גיבוי</button><button type="button" class="sec" id="load">שחזר מגיבוי</button></div>
+  <input type="file" id="pick" accept=".json,application/json" hidden>
+  <p class="note">השעות נשמרות רק במכשיר הזה. מחיקת האייקון מוחקת אותן, ולכן כדאי לשמור גיבוי מדי פעם.</p>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button>בטל</button></div>
+<script>
+{
+const $=id=>document.getElementById(id),KEY='nochehut',MIN=60000;
+const DAYS=['א','ב','ג','ד','ה','ו','ש'],MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+let S={name:'',shifts:[]},view=0,broken=false;             // shift: {a,b} in ms, b null while it runs
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.shifts))S=x}catch{}
+const two=n=>String(n).padStart(2,'0'),clock=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())};
+const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+const mins=s=>Math.max(0,Math.floor((s.b??Date.now())/MIN)-Math.floor(s.a/MIN));   // whole minutes, so that out minus in is always the total
+const hm=m=>Math.floor(m/60)+':'+two(m%60);
+const running=()=>S.shifts.find(s=>s.b===null);
+const store=()=>{S.shifts.sort((x,y)=>x.a-y.a);try{localStorage.setItem(KEY,JSON.stringify(S));broken=false}catch{broken=true;toast('לא הצלחתי לשמור במכשיר')}};
+let timer;const toast=(msg,undo)=>{$('toast').hidden=false;$('toast').firstElementChild.textContent=msg;const b=$('toast').lastElementChild;b.hidden=!undo;b.onclick=()=>{undo();$('toast').hidden=true};clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,8000)};
+const change=(fn,msg)=>{const old=JSON.stringify(S);fn();store();draw();if(!broken)toast(msg,()=>{S=JSON.parse(old);store();draw()})};
+const monthAt=v=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+v,1)};
+// A shift belongs to the day on which it began
+const days=v=>{const a=monthAt(v).getTime(),b=monthAt(v+1).getTime(),m=new Map();for(const s of S.shifts)if(s.a>=a&&s.a<b){const k=iso(s.a);m.set(k,[...(m.get(k)||[]),s])}
+  return[...m].map(([key,list])=>({key,list,first:list[0].a,last:list.some(s=>s.b===null)?null:Math.max(...list.map(s=>s.b)),total:list.reduce((n,s)=>n+mins(s),0)}))};
+const tick=()=>{const r=running(),k=iso(Date.now()),list=S.shifts.filter(s=>iso(s.a)===k||s===r);
+  const ms=list.reduce((n,s)=>n+(s===r?Math.max(0,Date.now()-s.a):mins(s)*MIN),0),sec=Math.floor(ms/1000);
+  $('time').textContent=hm(Math.floor(sec/60))+(r?':'+two(sec%60):'');$('time').style.fontSize=r?'clamp(48px,16.5vw,84px)':''};
+const draw=()=>{const r=running();$('who').textContent=S.name||'שעון נוכחות';
+  $('state').textContent=r?'בעבודה מ־'+clock(r.a)+(iso(r.a)===iso(Date.now())?'':' ('+new Date(r.a).getDate()+'.'+(new Date(r.a).getMonth()+1)+')'):'עבדת היום';
+  $('go').textContent=r?'סיום עבודה':'התחלת עבודה';$('go').className=r?'on':'';
+  const d=monthAt(view),D=days(view);$('month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();
+  $('newer').disabled=view>=0;$('older').disabled=!S.shifts.some(s=>s.a<d.getTime());
+  $('sum').replaceChildren(...(D.length?['סה״כ ',Object.assign(document.createElement('b'),{textContent:hm(D.reduce((n,x)=>n+x.total,0))}),' שעות, '+(D.length===1?'יום עבודה אחד':D.length+' ימי עבודה')]:[]));
+  $('file').disabled=!D.length;
+  $('list').innerHTML=D.length?'<table><thead><tr><th>יום</th><th>כניסה</th><th>יציאה</th><th>שעות</th></tr></thead><tbody>'+D.map(x=>{const t=new Date(x.first);return`<tr${x.last===null?' class="now"':''}><td><button data-day="${x.key}" aria-label="ערוך ${t.getDate()}.${t.getMonth()+1}">${DAYS[t.getDay()]}׳ ${t.getDate()}.${t.getMonth()+1}</button></td><td>${clock(x.first)}</td><td>${x.last===null?'עכשיו':clock(x.last)}</td><td>${hm(x.total)}</td></tr>`}).join('')+'</tbody></table>':'<p class="empty">אין שעות בחודש הזה.</p>';
+  tick()};
+$('go').onclick=()=>{const r=running(),t=Date.now();change(()=>{if(r)r.b=t;else{S.shifts.push({a:t,b:null});view=0}},r?'סיימת ב־'+clock(t):'התחלת ב־'+clock(t))};
+$('older').onclick=()=>{view--;draw()};$('newer').onclick=()=>{view=Math.min(0,view+1);draw()};
+
+// Edit a day
+let editing=null;
+const line=(a='',b='')=>{const n=$('shifts').children.length,el=document.createElement('div');el.className='shift';el.innerHTML=`<label>כניסה<input type="time" id="in${n}" value="${a}"></label><label>יציאה<input type="time" id="out${n}" value="${b}"></label><button type="button" aria-label="מחק">×</button>`;el.lastChild.onclick=()=>el.remove();$('shifts').append(el)};
+const edit=key=>{editing=key;$('shifts').replaceChildren();$('dayE').textContent='';$('dateL').hidden=!!key;$('date').value=iso(Date.now());$('date').max=iso(Date.now());
+  if(key){const[y,m,d]=key.split('-').map(Number);$('dayT').textContent='יום '+DAYS[new Date(y,m-1,d).getDay()]+'׳, '+d+'.'+m;for(const s of S.shifts)if(iso(s.a)===key)line(clock(s.a),s.b===null?'':clock(s.b))}else{$('dayT').textContent='הוספת יום';line()}
+  $('day').showModal()};
+$('list').onclick=e=>{const b=e.target.closest('[data-day]');if(b)edit(b.dataset.day)};
+$('add').onclick=()=>edit(null);$('more').onclick=()=>line();
+$('dayF').onsubmit=e=>{e.preventDefault();const key=editing||$('date').value;if(!key)return void($('dayE').textContent='צריך לבחור תאריך.');
+  const[y,m,d]=key.split('-').map(Number),at=(v,add=0)=>{const[h,i]=v.split(':').map(Number);return new Date(y,m-1,d+add,h,i).getTime()};
+  const old=S.shifts.filter(s=>iso(s.a)===key),out=[],fail=t=>void($('dayE').textContent=t);
+  for(const el of $('shifts').children){const[i,o]=[...el.querySelectorAll('input')].map(x=>x.value);if(!i&&!o)continue;if(!i)return fail('חסרה שעת כניסה.');
+    const same=old.find(s=>clock(s.a)===i);const a=same?same.a:at(i);
+    if(!o){if((running()&&!old.includes(running()))||out.some(s=>s.b===null)||key!==iso(Date.now())&&!(same&&same.b===null))return fail('חסרה שעת יציאה.');out.push({a,b:null});continue}
+    const b=o>i?at(o):at(o,1);if(o===i)return fail('שעת היציאה זהה לשעת הכניסה.');out.push({a,b})}
+  if(out.some(s=>s.a>Date.now()||(s.b??0)>Date.now()+MIN))return fail('השעה הזאת עוד לא הגיעה.');
+  const rest=editing?S.shifts.filter(s=>!old.includes(s)):S.shifts,all=[...rest,...out].sort((p,q)=>p.a-q.a);
+  if(all.some((s,i)=>i&&s.a<(all[i-1].b??Infinity)))return fail('השעות חופפות לכניסה אחרת.');
+  if(!editing&&!out.length)return fail('צריך למלא שעות.');
+  $('day').close();change(()=>{S.shifts=all;const t=new Date(y,m-1,1),n=new Date();view=Math.min(0,(t.getFullYear()-n.getFullYear())*12+t.getMonth()-n.getMonth())},'נשמר')};
+
+// Settings and backup
+$('set').onclick=()=>{$('name').value=S.name;$('opts').showModal()};
+$('optsF').onsubmit=e=>{e.preventDefault();S.name=$('name').value.trim();store();draw();$('opts').close()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+const send=async(name,type,data)=>{const f=new File([data],name,{type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+$('save').onclick=()=>send('גיבוי נוכחות '+iso(Date.now())+'.json','application/json',JSON.stringify(S));
+$('load').onclick=()=>$('pick').click();
+$('pick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text())}catch{}
+  $('opts').close();if(!x||!Array.isArray(x.shifts)||!x.shifts.every(s=>Number.isFinite(s.a)&&(s.b===null||Number.isFinite(s.b))))return toast('זה לא קובץ גיבוי של שעון הנוכחות');
+  change(()=>{S={name:String(x.name||''),shifts:x.shifts.map(({a,b})=>({a,b}))}},'הגיבוי שוחזר')};
+
+// Excel file, written here: an xlsx is a zip of XML files
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0}),crc=u=>{let c=~0;for(const x of u)c=crcT[(c^x)&255]^(c>>>8);return~c>>>0};
+const zip=files=>{const E=new TextEncoder(),parts=[],dir=[];let pos=0;const le=(...v)=>{const a=[];for(const[n,s]of v)for(let i=0;i<s;i++)a.push((n>>>(8*i))&255);return new Uint8Array(a)};
+  for(const[n,t]of files){const name=E.encode(n),d=E.encode(t),c=crc(d),h=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[name.length,2],[0,2]];
+    parts.push(le([0x04034b50,4],...h),name,d);dir.push(le([0x02014b50,4],[20,2],...h,[0,2],[0,2],[0,2],[0,4],[pos,4]),name);pos+=30+name.length+d.length}
+  const size=dir.reduce((n,x)=>n+x.length,0);return new Blob([...parts,...dir,le([0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[pos,4],[0,2])])};
+const xlsx=v=>{const D=days(v),M=monthAt(v),x=t=>String(t).replace(/[&<>"\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]||'')),
+  s=(ref,t,st)=>`<c r="${ref}" s="${st}" t="inlineStr"><is><t>${x(t)}</t></is></c>`,n=(ref,val,st,f)=>`<c r="${ref}" s="${st}">${f?`<f>${f}</f>`:''}<v>${val}</v></c>`;
+  const tod=t=>{const d=new Date(t);return(d.getHours()*60+d.getMinutes())/1440},H=['יום','תאריך','כניסה','יציאה','הפסקה','סה״כ שעות'],end=4+D.length;
+  const body=D.map((r,i)=>{const R=5+i,t=new Date(r.first),z=i%2*10,serial=Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)+25569,brk=r.last===null?0:Math.floor(r.last/MIN)-Math.floor(r.first/MIN)-r.total;
+    return`<row r="${R}" ht="20" customHeight="1">${s('A'+R,DAYS[t.getDay()]+'׳',3)}${n('B'+R,serial,4)}${n('C'+R,tod(r.first),5)}${r.last===null?s('D'+R,'עדיין בעבודה',3):n('D'+R,tod(r.last),5)}${brk>0?n('E'+R,brk/1440,6):s('E'+R,'',3)}${n('F'+R,r.total/1440,6)}</row>`}).join('');
+  const T=end+1,title='דוח נוכחות'+(S.name?': '+S.name:'');
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="6" width="15" customWidth="1"/></cols><sheetData><row r="1" ht="28" customHeight="1">${s('A1',title,1)}</row><row r="2" ht="20" customHeight="1">${s('A2',MONTHS[M.getMonth()]+' '+M.getFullYear()+', ימי עבודה: '+D.length,9)}</row><row r="4" ht="22" customHeight="1">${H.map((h,i)=>s('ABCDEF'[i]+4,h,2)).join('')}</row>${body}<row r="${T}" ht="24" customHeight="1">${s('A'+T,'סה״כ',7)}${'BCDE'.split('').map(c=>s(c+T,'',7)).join('')}${n('F'+T,D.reduce((a,r)=>a+r.total,0)/1440,8,`SUM(F5:F${end})`)}</row></sheetData><mergeCells count="2"><mergeCell ref="A1:F1"/><mergeCell ref="A2:F2"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const xf=(num,font,fill,border,h)=>`<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center" readingOrder="2"/></xf>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="hh:mm"/><numFmt numFmtId="166" formatCode="[h]:mm"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF143F8A"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="12"/><color rgb="FF0B2347"/><name val="Arial"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF143F8A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3E4FB"/></patternFill></fill></fills><borders count="2"><border/><border><left/><right/><top/><bottom style="thin"><color rgb="FFC5D3E8"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10">${xf(0,0,0,0,'center')}${xf(0,1,0,0,'right')}${xf(0,2,2,0,'center')}${xf(0,0,0,1,'center')}${xf(164,0,0,1,'center')}${xf(165,0,0,1,'center')}${xf(166,0,0,1,'center')}${xf(0,3,3,0,'center')}${xf(166,3,3,0,'center')}${xf(0,0,0,0,'right')}</cellXfs></styleSheet>`;
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',O='http://schemas.openxmlformats.org/',ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip([['[Content_Types].xml',`${X}<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>`],
+   ['_rels/.rels',`${X}<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${O}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ['xl/workbook.xml',`${X}<workbook xmlns="${O}spreadsheetml/2006/main" xmlns:r="${O}officeDocument/2006/relationships"><sheets><sheet name="${MONTHS[M.getMonth()]} ${M.getFullYear()}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+   ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${O}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${O}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+   ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]])};
+$('file').onclick=()=>{const M=monthAt(view);send(('נוכחות '+S.name+' '+MONTHS[M.getMonth()]+' '+M.getFullYear()).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ')+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx(view))};
+
+$('hint').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!matchMedia('(pointer:coarse)').matches;
+draw();setInterval(()=>{if(!document.hidden)running()?tick():0},1000);setInterval(()=>{if(!document.hidden)draw()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

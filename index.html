@@ -224,7 +224,9 @@ $('hint').hidden=matchMedia('(display-mode: standalone)').matches||navigator.sta
 draw();setInterval(()=>{if(!document.hidden)running()?tick():0},1000);setInterval(()=>{if(!document.hidden)draw()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const w=navigator.serviceWorker;let had=!!w.controller;
+  w.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+  w.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('dialog[open]'))location.reload();had=true})}
 }
 </script>
 </body>

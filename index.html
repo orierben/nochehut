@@ -77,7 +77,7 @@ input{display:block;width:100%;height:50px;border-radius:12px;border:1px solid v
   <div class="row nav"><button id="older" aria-label="החודש הקודם">›</button><h2 id="month"></h2><button id="newer" aria-label="החודש הבא">‹</button></div>
   <p id="sum" style="text-align:center"></p>
   <div id="list"></div>
-  <div class="acts"><button class="main" id="file">שתף קובץ אקסל</button><button class="sec" id="add">הוסף יום ידנית</button></div>
+  <div class="acts"><button class="main" id="pdf">שתף דוח חודשי</button><button class="sec" id="file">קובץ אקסל לעריכה</button><button class="sec" id="add">הוסף יום ידנית</button></div>
 </main>
 <dialog id="day" aria-labelledby="dayT"><form class="in" id="dayF">
   <div class="row"><h2 id="dayT"></h2><button type="button" data-close>ביטול</button></div>
@@ -88,7 +88,8 @@ input{display:block;width:100%;height:50px;border-radius:12px;border:1px solid v
 </form></dialog>
 <dialog id="opts" aria-labelledby="optsT"><form class="in" id="optsF">
   <div class="row"><h2 id="optsT">הגדרות</h2><button type="button" data-close>סגור</button></div>
-  <label for="name" style="margin-top:14px">השם שיופיע בקובץ<input id="name" autocomplete="name"></label>
+  <label for="name" style="margin-top:14px">השם שיופיע בדוח<input id="name" autocomplete="name"></label>
+  <p class="err" id="nameE" role="alert"></p>
   <div class="acts"><button class="main">שמור</button><button type="button" class="sec" id="save">שמור גיבוי</button><button type="button" class="sec" id="load">שחזר מגיבוי</button></div>
   <input type="file" id="pick" accept=".json,application/json" hidden>
   <p class="note">השעות נשמרות רק במכשיר הזה. מחיקת האייקון מוחקת אותן, ולכן כדאי לשמור גיבוי מדי פעם.</p>
@@ -121,7 +122,7 @@ const draw=()=>{const r=running();$('who').textContent=S.name||'שעון נוכ�
   const d=monthAt(view),D=days(view);$('month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();
   $('newer').disabled=view>=0;$('older').disabled=!S.shifts.some(s=>s.a<d.getTime());
   $('sum').replaceChildren(...(D.length?['סה״כ ',Object.assign(document.createElement('b'),{textContent:hm(D.reduce((n,x)=>n+x.total,0))}),' שעות, '+(D.length===1?'יום עבודה אחד':D.length+' ימי עבודה')]:[]));
-  $('file').disabled=!D.length;
+  $('file').disabled=$('pdf').disabled=!D.length;
   $('list').innerHTML=D.length?'<table><thead><tr><th>יום</th><th>כניסה</th><th>יציאה</th><th>שעות</th></tr></thead><tbody>'+D.map(x=>{const t=new Date(x.first);return`<tr${x.last===null?' class="now"':''}><td><button data-day="${x.key}" aria-label="ערוך ${t.getDate()}.${t.getMonth()+1}">${DAYS[t.getDay()]}׳ ${t.getDate()}.${t.getMonth()+1}</button></td><td>${clock(x.first)}</td><td>${x.last===null?'עכשיו':clock(x.last)}</td><td>${hm(x.total)}</td></tr>`}).join('')+'</tbody></table>':'<p class="empty">אין שעות בחודש הזה.</p>';
   tick()};
 $('go').onclick=()=>{const r=running(),t=Date.now();change(()=>{if(r)r.b=t;else{S.shifts.push({a:t,b:null});view=0}},r?'סיימת ב־'+clock(t):'התחלת ב־'+clock(t))};
@@ -149,8 +150,11 @@ $('dayF').onsubmit=e=>{e.preventDefault();const key=editing||$('date').value;if(
   $('day').close();change(()=>{S.shifts=all;const t=new Date(y,m-1,1),n=new Date();view=Math.min(0,(t.getFullYear()-n.getFullYear())*12+t.getMonth()-n.getMonth())},'נשמר')};
 
 // Settings and backup
-$('set').onclick=()=>{$('name').value=S.name;$('opts').showModal()};
-$('optsF').onsubmit=e=>{e.preventDefault();S.name=$('name').value.trim();store();draw();$('opts').close()};
+let then=null;                                          // what waits for the name
+const options=(msg='',next=null)=>{then=next;$('nameE').textContent=msg;$('name').value=S.name;$('opts').showModal();if(next)$('name').focus()};
+$('set').onclick=()=>options();
+$('optsF').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(then&&!n)return void($('nameE').textContent='צריך לרשום שם.');S.name=n;store();draw();$('opts').close();const f=then;then=null;f?.()};
+const named=f=>()=>S.name?f():options('רשום את השם שלך פעם אחת, והוא יופיע בכל דוח.',f);
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 const send=async(name,type,data)=>{const f=new File([data],name,{type});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
@@ -182,7 +186,41 @@ const xlsx=v=>{const D=days(v),M=monthAt(v),x=t=>String(t).replace(/[&<>"\u0000-
    ['xl/workbook.xml',`${X}<workbook xmlns="${O}spreadsheetml/2006/main" xmlns:r="${O}officeDocument/2006/relationships"><sheets><sheet name="${MONTHS[M.getMonth()]} ${M.getFullYear()}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
    ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${O}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${O}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
    ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]])};
-$('file').onclick=()=>{const M=monthAt(view);send(('נוכחות '+S.name+' '+MONTHS[M.getMonth()]+' '+M.getFullYear()).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ')+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx(view))};
+const fileName=()=>{const M=monthAt(view);return('דוח נוכחות '+S.name+' '+MONTHS[M.getMonth()]+' '+M.getFullYear()).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ')};
+$('file').onclick=named(()=>send(fileName()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx(view)));
+
+// The report: one A4 page (595 x 842 points) drawn on a canvas and put into a PDF, so it looks the same everywhere
+const FULLDAY=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const page=v=>{const K=4,c=document.createElement('canvas');c.width=595*K;c.height=842*K;const g=c.getContext('2d');g.scale(K,K);g.direction='rtl';g.textBaseline='middle';
+  const M=monthAt(v),D=new Map(days(v).map(d=>[d.key,d])),sum=[...D.values()].reduce((n,d)=>n+d.total,0),L=40,R=555;
+  const rect=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)},t=(s,x,y,size,color='#0b2347',weight=400,align='right',max)=>{g.font=weight+' '+size+'px -apple-system,"Segoe UI",Arial,sans-serif';g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y,max)};
+  rect(0,0,595,842,'#fff');rect(0,0,595,104,'#143f8a');
+  t('דוח נוכחות',R,32,13,'#c9dcff',500);t(S.name,R,63,27,'#fff',700,'right',330);
+  t(MONTHS[M.getMonth()]+' '+M.getFullYear(),L,63,19,'#fff',600,'left');
+  // Key figures
+  [['סה״כ שעות',hm(sum)],['ימי עבודה',String(D.size)],['ממוצע ליום',hm(Math.round(sum/(D.size||1)))]].forEach(([n,x],i)=>{const X=R-i*172;t(n,X,125,10.5,'#4a5f80');t(x,X,145,21,'#143f8a',700)});
+  // Every day of the month, so that the days off show too
+  const C=[[R-10,'right','תאריך'],[448,'right','יום'],[352,'center','כניסה'],[270,'center','יציאה'],[182,'center','הפסקה'],[L+10,'left','סה״כ שעות']];
+  let y=170;rect(L,y,R-L,22,'#0b2347');C.forEach(([x,a,n])=>t(n,x,y+11.5,10.5,'#fff',600,a));y+=22;
+  const count=new Date(M.getFullYear(),M.getMonth()+1,0).getDate(),H=16.6;
+  for(let n=1;n<=count;n++,y+=H){const day=new Date(M.getFullYear(),M.getMonth(),n),x=D.get(iso(day)),rest=day.getDay()>4,m=y+H/2+.5,ink=x?'#0b2347':'#8a99b2';
+    if(rest)rect(L,y,R-L,H,'#eef4fd');rect(L,y+H-.5,R-L,.5,'#d3deee');
+    const cell=(i,s,w=400)=>t(s,C[i][0],m,10.5,ink,w,C[i][1]);
+    cell(0,two(n)+'.'+two(M.getMonth()+1)+'.'+M.getFullYear());cell(1,FULLDAY[day.getDay()]);
+    if(x){const b=x.last===null?0:Math.floor(x.last/MIN)-Math.floor(x.first/MIN)-x.total;cell(2,clock(x.first));cell(3,x.last===null?'בעבודה':clock(x.last));if(b>0)cell(4,hm(b));cell(5,hm(x.total),700)}}
+  rect(L,y,R-L,25,'#d3e4fb');t('סה״כ לחודש',R-10,y+13,12,'#0b2347',700);t(hm(sum),L+10,y+13,14,'#143f8a',700,'left');
+  // Signatures
+  [['חתימת העובד',R],['אישור מנהל',R-270]].forEach(([n,x])=>{rect(x-205,792,205,.7,'#0b2347');t(n,x,803,10,'#4a5f80')});
+  const now=new Date();t('הופק בתאריך '+now.getDate()+'.'+(now.getMonth()+1)+'.'+now.getFullYear(),297.5,826,8.5,'#8a99b2',400,'center');
+  return c};
+const pdf=v=>{const c=page(v),jpg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.93).split(',')[1]),x=>x.charCodeAt(0)),E=new TextEncoder(),parts=[],at=[];let pos=0;
+  const put=x=>{const b=typeof x==='string'?E.encode(x):x;parts.push(b);pos+=b.length},obj=(n,...x)=>{at[n]=pos;put(n+' 0 obj\n');x.forEach(put);put('\nendobj\n')},draw='q 595 0 0 842 0 0 cm /I Do Q';
+  put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</Direction/R2L>>>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
+  obj(4,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`,jpg,'\nendstream');
+  obj(5,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);const x=pos;
+  put('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(at[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts)};
+$('pdf').onclick=named(()=>send(fileName()+'.pdf','application/pdf',pdf(view)));
 
 $('hint').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!matchMedia('(pointer:coarse)').matches;
 draw();setInterval(()=>{if(!document.hidden)running()?tick():0},1000);setInterval(()=>{if(!document.hidden)draw()},30000);
